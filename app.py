@@ -115,6 +115,12 @@ def procesar_video(ruta, fps_obj, dibujar, max_seg, detector, prog, anot_path):
                     hh, ww = rgb.shape[:2]
                     for lm in res.face_landmarks[0]:
                         cv2.circle(rgb, (int(lm.x * ww), int(lm.y * hh)), 1, (79, 208, 168), -1)
+                # libx264 (yuv420p) exige dimensiones pares; con macro_block_size=None
+                # imageio no rellena, así que un alto/ancho impar (p.ej. de int(h*MAX_W/w))
+                # mata a ffmpeg -> IOError. Recortamos 1px para dejarlas pares.
+                hh, ww = rgb.shape[:2]
+                if hh % 2 or ww % 2:
+                    rgb = rgb[:hh - (hh % 2), :ww - (ww % 2)]
                 if writer is None:
                     writer = imageio.get_writer(anot_path, fps=fps, codec="libx264",
                                                 quality=7, macro_block_size=None)
